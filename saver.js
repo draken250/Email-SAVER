@@ -1,7 +1,8 @@
 // Export window: owns the chosen folder (Documents\Email Saver) and writes what the Gmail tab sends.
 const gmailTab = Number(new URLSearchParams(location.search).get('tab'));
 const $ = id => document.getElementById(id);
-const log = t => { $('log').insertAdjacentHTML('afterbegin', `<div>${esc(t)}</div>`); };
+const log = (t, cls = '') => { $('log').insertAdjacentHTML('afterbegin', `<li class="${cls}">${esc(t)}</li>`); };
+const status = t => { $('status').textContent = t; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // The folder handle survives restarts in IndexedDB; Chrome only re-asks permission.
@@ -25,7 +26,7 @@ async function rootDir(forcePick) {
   h = await showDirectoryPicker({ id: 'emailsaver', mode: 'readwrite', startIn: 'documents' });
   if (h.name !== 'Email Saver') h = await h.getDirectoryHandle('Email Saver', { create: true });
   await kv('root', h);
-  $('folder').textContent = 'Saving to: …\\' + h.name;
+  $('folder').textContent = 'Documents\\' + h.name;
   return h;
 }
 
@@ -63,12 +64,13 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
     }
     rows.push({ ...t, html: '', files: t.files.map(f => f.name) });
     await write(out, 'index.html', new Blob([indexHtml(title, rows)], { type: 'text/html' }));
-    log(`Saved: ${t.subject} (${t.files.length} attachments)`);
-  })().then(() => reply({ ok: true }), e => { log('Error: ' + e.message); reply({ error: e.message }); });
+    log(`${t.subject}${t.files.length ? ` · ${t.files.length} attachment(s)` : ''}`, 'ok');
+    status(`Saved ${rows.length} email(s)…`);
+  })().then(() => reply({ ok: true }), e => { log(e.message, 'err'); reply({ error: e.message }); });
   return true;
 });
 
-$('pick').onclick = () => rootDir(true).catch(e => log(e.message));
+$('pick').onclick = () => rootDir(true).catch(e => e.name !== 'AbortError' && log(e.message, 'err'));
 $('go').onclick = async () => {
   $('go').disabled = true;
   try {
@@ -76,15 +78,16 @@ $('go').onclick = async () => {
     title = 'Export ' + stamp();
     out = await root.getDirectoryHandle(title, { create: true });
     rows = [];
-    log('Exporting to ' + root.name + '\\' + title + ' …');
+    $('log').innerHTML = '';
+    status('Exporting to ' + title + '…');
     const r = await chrome.tabs.sendMessage(gmailTab, 'collect');
     if (r?.error) throw new Error(r.error);
-    log(`Done: ${rows.length} email(s) in ${root.name}\\${title}`);
+    status(`Done: ${rows.length} email(s) saved to ${root.name}\\${title}`);
   } catch (e) {
-    log('Error: ' + e.message);
+    if (e.name !== 'AbortError') { log(e.message, 'err'); status('Export stopped.'); }
   } finally {
     $('go').disabled = false;
   }
 };
 
-kv('root').then(h => { $('folder').textContent = h ? 'Saving to: …\\' + h.name : 'First export will ask you to pick your Documents folder.'; });
+kv('root').then(h => { $('folder').textContent = h ? 'Documents\\' + h.name : 'Pick Documents on first export'; });

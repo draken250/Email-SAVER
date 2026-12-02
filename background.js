@@ -3,7 +3,7 @@
 chrome.action.onClicked.addListener(async tab => {
   if (!tab.url?.startsWith('https://mail.google.com/')) return;
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
-  chrome.windows.create({ url: `saver.html?tab=${tab.id}`, type: 'popup', width: 440, height: 360 });
+  chrome.windows.create({ url: `saver.html?tab=${tab.id}`, type: 'popup', width: 420, height: 540 });
 });
 
 // Attachments/images redirect to googleusercontent.com, which the page can't read (CORS).
