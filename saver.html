@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Email Saver</title>
+<style>
+body{font:14px Arial,sans-serif;margin:16px;color:#202124}
+h1{font-size:18px;display:flex;align-items:center;gap:8px;margin:0 0 12px}
+button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid #1a73e8;background:#1a73e8;color:#fff;cursor:pointer}
+button.alt{background:#fff;color:#1a73e8}
+button:disabled{opacity:.5}
+#folder{color:#5f6368;margin:8px 0}
+#log{margin-top:12px;max-height:220px;overflow:auto;font-size:12px;color:#5f6368}
+</style></head>
+<body>
+<h1><img src="icons/icon32.png" width="24" height="24" alt="">Email Saver</h1>
+<div>Exports the threads you ticked in Gmail (or the open thread).</div>
+<div id="folder"></div>
+<button id="go">Export</button> <button id="pick" class="alt">Change folder</button>
+<div id="log"></div>
+<script src="saver.js"></script>
+</body></html>
